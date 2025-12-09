@@ -1601,6 +1601,8 @@ export class LevelingWindow {
    */
   private findPoeProcessPath(): string | null {
     try {
+      if (process.platform !== 'win32') return null;
+      
       // Use PowerShell to get process path (more reliable than wmic on modern Windows)
       const command = `powershell -Command "Get-Process | Where-Object {$_.ProcessName -like '*PathOfExile*'} | Select-Object -ExpandProperty Path"`;
       const output = execSync(command, { encoding: 'utf8', timeout: 5000 });
@@ -1742,6 +1744,9 @@ export class LevelingWindow {
       );
     }
 
+    // Windows Auto-Detection
+
+
     for (const drive of driveLetters) {
       for (const rel of relativePaths) {
         const testPath = path.join(drive + ':\\', rel);
@@ -1758,6 +1763,31 @@ export class LevelingWindow {
             console.log(`[LevelingWindow] Rejected path (wrong version):`, testPath);
           }
         }
+      }
+    }
+
+    // MacOS/Linux Auto-Detection
+    if (process.platform === 'darwin') {
+      const home = app.getPath('home');
+      
+      const macPaths = this.overlayVersion === 'poe1' 
+        ? [
+            path.join(home, 'Library/Application Support/Path of Exile/logs/Client.txt'),
+            path.join(home, 'Library/Application Support/Steam/steamapps/common/Path of Exile/logs/Client.txt')
+          ] 
+        : [
+            path.join(home, 'Library/Application Support/Path of Exile 2/logs/Client.txt'),
+            path.join(home, 'Library/Application Support/Steam/steamapps/common/Path of Exile 2/logs/Client.txt')
+          ];
+
+      for (const macPath of macPaths) {
+         if (fs.existsSync(macPath)) {
+            this.settingsService.set(this.getClientTxtPathKey(), macPath);
+            this.settingsService.set(this.getClientTxtAutoDetectedKey(), true);
+            this.settingsService.set(this.getClientTxtLastCheckedKey(), Date.now());
+            console.log(`[LevelingWindow] Auto-detected ${this.overlayVersion.toUpperCase()} Client.txt via mac path:`, macPath);
+            return;
+         }
       }
     }
 
