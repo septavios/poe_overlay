@@ -1669,8 +1669,11 @@ if ($hwnd -eq [System.IntPtr]::Zero) {
         
         // Resolve icon once
         const iconPathCandidates = [
+            path.join(process.resourcesPath || '', 'xilehud.png'),
             path.join(process.resourcesPath || '', 'xile512.ico'),
+            path.join(__dirname, '..', '..', 'xilehud.png'),
             path.join(__dirname, '..', '..', 'xile512.ico'),
+            path.join(process.cwd(), 'packages', 'overlay', 'xilehud.png'),
             path.join(process.cwd(), 'packages', 'overlay', 'xile512.ico')
         ];
         let windowIcon: string | undefined = undefined;
@@ -1703,7 +1706,9 @@ if ($hwnd -eq [System.IntPtr]::Zero) {
             try {
                 this.overlayWindow.setSkipTaskbar(true);
                 // Use 'screen-saver' level which is above fullscreen windows but below system UI
-                this.overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+                // On macOS, 'pop-up-menu' or 'floating' is often more appropriate
+                const level = process.platform === 'darwin' ? 'pop-up-menu' : 'screen-saver';
+                this.overlayWindow.setAlwaysOnTop(true, level);
                 // Ensure window doesn't steal focus from game (critical for clipboard capture)
                 if (typeof (this.overlayWindow as any).setFocusable === 'function') {
                     (this.overlayWindow as any).setFocusable(false);
